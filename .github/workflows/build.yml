@@ -21,6 +21,7 @@ jobs:
         run: |
           go install github.com/tc-hib/go-winres@latest
           cd windows
+          go get github.com/jchv/go-webview2@latest
           go mod tidy
           go-winres make --in winres/winres.json --arch amd64
       - name: Build single-file Windows WebView2 EXE
