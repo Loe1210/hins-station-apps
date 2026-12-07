@@ -1,0 +1,42 @@
+{
+  "RT_GROUP_ICON": {
+    "#1": {
+      "0000": [
+        "app.ico"
+      ]
+    }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": {
+        "identity": {
+          "name": "cn.junehins.gift.station",
+          "version": "1.0.0.0"
+        },
+        "description": "Hins 的灵感续杯站",
+        "minimum-os": "win10",
+        "execution-level": "as invoker",
+        "dpi-awareness": "per monitor v2",
+        "long-path-aware": true
+      }
+    }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": {
+          "file_version": "1.0.0.0",
+          "product_version": "1.0.0.0"
+        },
+        "info": {
+          "0409": {
+            "FileDescription": "Hins 的灵感续杯站 · 尼泊尔手工本电子伴侣",
+            "ProductName": "Hins 的灵感续杯站",
+            "CompanyName": "Hins",
+            "LegalCopyright": "Hins"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1024px; height: 1024px; overflow: hidden; background: #f5ecd9; }
+  svg { display: block; width: 1024px; height: 1024px; }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="paperBg" cx="46%" cy="38%" r="72%">
+      <stop offset="0%" stop-color="#fdf8ec"/>
+      <stop offset="62%" stop-color="#f5ecd8"/>
+      <stop offset="100%" stop-color="#e9dcc1"/>
+    </radialGradient>
+    <radialGradient id="sunAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f8d474" stop-opacity="0.46"/>
+      <stop offset="60%" stop-color="#f5cb68" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#f5cb68" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="yolkGrad" cx="42%" cy="36%" r="64%">
+      <stop offset="0%" stop-color="#ffd966"/>
+      <stop offset="68%" stop-color="#f4be36"/>
+      <stop offset="100%" stop-color="#e5a724"/>
+    </radialGradient>
+    <filter id="eggShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#6b4e2a" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <!-- Warm Lokta Rice Paper Canvas -->
+  <rect width="1024" height="1024" fill="url(#paperBg)"/>
+  <!-- Subtle stationery double frame ring -->
+  <circle cx="512" cy="512" r="418" fill="none" stroke="#8a6c48" stroke-width="4" stroke-opacity="0.14"/>
+  <circle cx="512" cy="512" r="392" fill="none" stroke="#8a6c48" stroke-width="2.5" stroke-dasharray="10 14" stroke-opacity="0.18"/>
+  <!-- Soft sun aura -->
+  <circle cx="512" cy="512" r="340" fill="url(#sunAura)"/>
+
+  <!-- Hand-drawn Fried Egg Sun Mascot (scaled generously from 90x90 viewBox to 720x720 centered) -->
+  <g transform="translate(152, 152) scale(8)" filter="url(#eggShadow)">
+    <!-- 8 Warm Sun Rays -->
+    <g stroke="#5c422c" stroke-width="2.1" stroke-linecap="round">
+      <line x1="45" y1="4.5" x2="45" y2="11.5"/>
+      <line x1="20.5" y1="14.5" x2="25.5" y2="19.5"/>
+      <line x1="69.5" y1="14.5" x2="64.5" y2="19.5"/>
+      <line x1="8.5" y1="44" x2="15.5" y2="44"/>
+      <line x1="74.5" y1="44" x2="81.5" y2="44"/>
+      <line x1="20.5" y1="73.5" x2="25.5" y2="68.5"/>
+      <line x1="69.5" y1="73.5" x2="64.5" y2="68.5"/>
+      <line x1="45" y1="76.5" x2="45" y2="83"/>
+    </g>
+    <!-- Fluffy Egg White Cloud -->
+    <path d="M24 44 C19 32 30 22 41 25 C49 16 64 21 63 34 C74 39 71 58 58 60 C53 71 34 71 30 61 C18 60 17 48 24 44 Z"
+          fill="#fffdf8" stroke="#3a2b22" stroke-width="2.3" stroke-linejoin="round"/>
+    <!-- Subtle inner egg-white highlight -->
+    <path d="M31 28 C35 25 40 26 42 27" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" opacity="0.8"/>
+    <!-- Sunny Golden Yolk -->
+    <circle cx="45" cy="45" r="13.5" fill="url(#yolkGrad)" stroke="#3a2b22" stroke-width="1.9"/>
+    <!-- Rosy cheeks -->
+    <ellipse cx="36.2" cy="48.2" rx="2.1" ry="1.2" fill="#e67e66" opacity="0.48"/>
+    <ellipse cx="53.8" cy="48.2" rx="2.1" ry="1.2" fill="#e67e66" opacity="0.48"/>
+    <!-- Cute Expressive Eyes -->
+    <circle cx="40.3" cy="43.8" r="3.5" fill="#fff" stroke="#3a2b22" stroke-width="1.45"/>
+    <circle cx="49.7" cy="43.8" r="3.5" fill="#fff" stroke="#3a2b22" stroke-width="1.45"/>
+    <circle cx="40.8" cy="43.8" r="1.55" fill="#3a2b22"/>
+    <circle cx="50.2" cy="43.8" r="1.55" fill="#3a2b22"/>
+    <circle cx="40.1" cy="43.0" r="0.55" fill="#ffffff"/>
+    <circle cx="49.5" cy="43.0" r="0.55" fill="#ffffff"/>
+    <!-- Tiny Orange Beak -->
+    <path d="M43.2 48.2 L45 51.0 L46.8 48.2 Z" fill="#d96b27" stroke="#3a2b22" stroke-width="1.05" stroke-linejoin="round"/>
+  </g>
+</svg>
+</body>
+</html>

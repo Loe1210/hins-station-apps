@@ -1,0 +1,170 @@
+name: Build Multi-Platform Clients
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Install go-winres and embed icon
+        shell: pwsh
+        run: |
+          go install github.com/tc-hib/go-winres@latest
+          cd windows
+          go mod tidy
+          go-winres make --in winres/winres.json --arch amd64
+      - name: Build single-file Windows WebView2 EXE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          cd windows
+          $env:CGO_ENABLED = "0"
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          go build -trimpath -ldflags="-H=windowsgui -s -w" -o ../dist/HinsStation-Windows.exe .
+          Get-Item ../dist/HinsStation-Windows.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-client
+          path: dist/HinsStation-Windows.exe
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build AppIcon.icns and Universal macOS App
+        run: |
+          mkdir -p dist build/AppIcon.iconset
+          SRC="assets/icon-mac-1024.png"
+          sips -z 16 16     "$SRC" --out build/AppIcon.iconset/icon_16x16.png
+          sips -z 32 32     "$SRC" --out build/AppIcon.iconset/icon_16x16@2x.png
+          sips -z 32 32     "$SRC" --out build/AppIcon.iconset/icon_32x32.png
+          sips -z 64 64     "$SRC" --out build/AppIcon.iconset/icon_32x32@2x.png
+          sips -z 128 128   "$SRC" --out build/AppIcon.iconset/icon_128x128.png
+          sips -z 256 256   "$SRC" --out build/AppIcon.iconset/icon_128x128@2x.png
+          sips -z 256 256   "$SRC" --out build/AppIcon.iconset/icon_256x256.png
+          sips -z 512 512   "$SRC" --out build/AppIcon.iconset/icon_256x256@2x.png
+          sips -z 512 512   "$SRC" --out build/AppIcon.iconset/icon_512x512.png
+          cp "$SRC"         build/AppIcon.iconset/icon_512x512@2x.png
+          iconutil -c icns build/AppIcon.iconset -o build/AppIcon.icns
+
+          swiftc -O -target arm64-apple-macos11.0 macos/main.swift -framework Cocoa -framework WebKit -o build/HinsStation-arm64
+          swiftc -O -target x86_64-apple-macos11.0 macos/main.swift -framework Cocoa -framework WebKit -o build/HinsStation-x86_64
+          lipo -create build/HinsStation-arm64 build/HinsStation-x86_64 -output build/HinsStation
+
+          APP="build/Hins灵感续杯站.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp build/HinsStation "$APP/Contents/MacOS/HinsStation"
+          chmod +x "$APP/Contents/MacOS/HinsStation"
+          cp macos/Info.plist "$APP/Contents/Info.plist"
+          cp build/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+          codesign --force --deep --sign - "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" dist/HinsStation-macOS.zip
+          ls -lh dist/HinsStation-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-client
+          path: dist/HinsStation-macOS.zip
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Generate mipmap launcher icons and build signed Android APK
+        run: |
+          set -euo pipefail
+          python3 -c "import PIL" 2>/dev/null || pip3 install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          src = Image.open("assets/icon-1024.png").convert("RGBA")
+          for d, sz in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              p = f"android/res/mipmap-{d}"
+              os.makedirs(p, exist_ok=True)
+              src.resize((sz, sz), Image.LANCZOS).save(f"{p}/ic_launcher.png")
+          PY
+
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          BT=$(ls -1 "$SDK/build-tools" | sort -V | tail -n 1)
+          PL=$(ls -1 "$SDK/platforms" | sort -V | tail -n 1)
+          BTDIR="$SDK/build-tools/$BT"
+          AJAR="$SDK/platforms/$PL/android.jar"
+          echo "Using build-tools=$BT platform=$PL"
+
+          mkdir -p build/android/compiled build/android/gen build/android/classes build/android/dex dist
+
+          "$BTDIR/aapt2" compile --dir android/res -o build/android/compiled/res.zip
+          "$BTDIR/aapt2" link \
+            -I "$AJAR" \
+            --manifest android/AndroidManifest.xml \
+            --java build/android/gen \
+            -o build/android/unsigned.apk \
+            build/android/compiled/res.zip
+
+          javac --release 11 -classpath "$AJAR" -d build/android/classes \
+            build/android/gen/cn/junehins/station/R.java \
+            android/src/cn/junehins/station/MainActivity.java
+
+          "$BTDIR/d8" --lib "$AJAR" --min-api 24 --output build/android/dex \
+            $(find build/android/classes -name '*.class')
+
+          (cd build/android/dex && zip -j ../unsigned.apk classes.dex)
+
+          "$BTDIR/zipalign" -f -p 4 build/android/unsigned.apk build/android/aligned.apk
+
+          keytool -genkeypair -v \
+            -keystore build/android/release.jks \
+            -alias hinsstation \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass hins2026station -keypass hins2026station \
+            -dname "CN=Hins, OU=Station, O=Hins, L=Beijing, ST=Beijing, C=CN"
+
+          "$BTDIR/apksigner" sign \
+            --ks build/android/release.jks \
+            --ks-key-alias hinsstation \
+            --ks-pass pass:hins2026station \
+            --key-pass pass:hins2026station \
+            --out dist/HinsStation-Android.apk \
+            build/android/aligned.apk
+
+          "$BTDIR/apksigner" verify --verbose dist/HinsStation-Android.apk
+          ls -lh dist/HinsStation-Android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-client
+          path: dist/HinsStation-Android.apk
+
+  release:
+    needs: [build-windows, build-macos, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Publish Release v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p release-files
+          cp artifacts/windows-client/HinsStation-Windows.exe release-files/
+          cp artifacts/macos-client/HinsStation-macOS.zip release-files/
+          cp artifacts/android-client/HinsStation-Android.apk release-files/
+          ls -lh release-files/
+          gh release delete v1.0.0 --yes 2>/dev/null || true
+          gh release create v1.0.0 release-files/* \
+            --title "Hins 灵感续杯站 v1.0.0" \
+            --notes "多端轻量原生客户端（Windows / macOS / Android）"
